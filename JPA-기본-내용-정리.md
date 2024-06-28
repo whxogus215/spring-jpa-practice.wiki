@@ -385,4 +385,6 @@ Hibernate:
     values
         (?,?,default)
 after persist : customer2
+
+persist()를 호출할 때마다, INSERT 쿼리가 나가는 걸 알 수 있음(DB에서 PK를 생성하는 경우)
 ```
