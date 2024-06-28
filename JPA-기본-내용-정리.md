@@ -217,3 +217,70 @@ after JDBC Query
 - `merge()`로 인해 다시 영속화가 되면 1차 캐시에 영속화 엔티티가 없기 때문에 DB를 조회해야 한다. 따라서 이 때 SELECT 쿼리가 발생한다.
 - 이후 불러온 엔티티를 1차 캐시에 저장한다. 이는 준영속화 이후로 변경된 사항은 반영되지 않은 상태이다.
 - 1차 캐시 및 스냅샷에는 준영속화 되기 전까지의 상태가 저장되어 있으며, `merge()`가 반환하는 엔티티는 변경된 내용까지 반영이 되어 반환된다. (다만, 이 때 1차 캐시에는 반영하지 않는다!)
+
+### 영속성 컨텍스트에서 삭제시키기 - `remove()`
+```java
+@Test
+    void remove() {
+        Customer customer = new Customer("first name", "last name");
+        entityManager.persist(customer);
+        entityManager.flush();
+
+        String sql = "select * from customer";
+        List<Customer> customers = jdbcTemplate.query(sql,
+                (rs, rowNum) -> new Customer(
+                        rs.getLong("id"),
+                        rs.getString("first_name"),
+                        rs.getString("last_name")
+                ));
+
+        assertThat(customers.size()).isEqualTo(1);
+
+        System.out.println("before Remove");
+        entityManager.remove(customer);
+        System.out.println("after Remove");
+
+        List<Customer> afterRemoveCustomers = jdbcTemplate.query(sql,
+                (rs, rowNum) -> new Customer(
+                        rs.getLong("id"),
+                        rs.getString("first_name"),
+                        rs.getString("last_name")
+                ));
+
+        assertThat(afterRemoveCustomers.size()).isEqualTo(1);
+
+        System.out.println("before Flush");
+        entityManager.flush();
+        System.out.println("after Flush");
+
+        List<Customer> afterRemoveAndFlushCustomers = jdbcTemplate.query(sql,
+                (rs, rowNum) -> new Customer(
+                        rs.getLong("id"),
+                        rs.getString("first_name"),
+                        rs.getString("last_name")
+                ));
+
+        assertThat(afterRemoveAndFlushCustomers.size()).isEqualTo(0);
+    }
+```
+```
+Hibernate: 
+    insert 
+    into
+        customer
+        (first_name, last_name, id) 
+    values
+        (?, ?, ?)
+before Remove
+after Remove
+before Flush
+Hibernate: 
+    delete 
+    from
+        customer 
+    where
+        id=?
+after Flush
+```
+- 영속성 컨텍스트에서 삭제되더라도 바로 DB에 반영되지 않는다.
+- `flush()`가 호출 되어야, 변경사항이 DB에 반영된다.
