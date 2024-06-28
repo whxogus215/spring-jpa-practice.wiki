@@ -351,3 +351,38 @@ Hibernate:
 - DB에서 자동으로 생성한 PK로 사용하는 경우는 `find`가 호출되는 것과 상관없이 `persist()` 시점에 바로 INSERT 쿼리가 나가는 것이다.
 - DB에서 생성된 PK를 얻는 것은 별도로 쿼리문을 호출하지 않고 JDBC 기술 중 `getGeneratedKeys`를 활용한다.
 - 김영한 Q&A 답변 : https://www.inflearn.com/questions/528371/jpa-repository%EC%97%90%EC%84%9C-save%EB%A9%94%EC%84%9C%EB%93%9C-%ED%98%B8%EC%B6%9C-%EC%9D%B4%ED%9B%84-%EB%B0%94%EB%A1%9C-user-id%EB%A5%BC-%EA%B0%80%EC%A7%80%EA%B3%A0-%EC%98%AC-%EC%88%98-%EC%9E%88%EB%8A%94-%EC%9D%B4%EC%9C%A0
+
+```java
+@Test
+    void persistInsertQueryTest() {
+        Customer customer = new Customer("Jack", "Bauer");
+        Customer customer2 = new Customer("Jack2", "Bauer2");
+
+        System.out.println("before persist : customer");
+        entityManager.persist(customer);
+        System.out.println("after persist : customer");
+
+        System.out.println("before persist : customer2");
+        entityManager.persist(customer2);
+        System.out.println("after persist : customer2");
+    }
+
+before persist : customer
+Hibernate: 
+    insert 
+    into
+        customer
+        (first_name,last_name,id) 
+    values
+        (?,?,default)
+after persist : customer
+before persist : customer2
+Hibernate: 
+    insert 
+    into
+        customer
+        (first_name,last_name,id) 
+    values
+        (?,?,default)
+after persist : customer2
+```
